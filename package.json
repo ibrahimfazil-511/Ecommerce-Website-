@@ -1,0 +1,15 @@
+{
+  "name": "ecommerce-website",
+  "private": true,
+  "workspaces": [
+    "Backend",
+    "Storefront"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=storefront",
+    "dev": "npm run dev --workspace=storefront",
+    "dev:backend": "npm run dev --workspace=backend",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  }
+}

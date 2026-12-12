@@ -1,10 +1,11 @@
 const { getSupabaseClient } = require('../config/supabase');
 
-async function authenticateUser(req, res, next) {
+async function authenticateUser(req, res, next, allowAnonymous = false) {
   const authorization = req.get('authorization') || '';
   const match = authorization.match(/^Bearer\s+(\S+)$/i);
 
   if (!match) {
+    if (allowAnonymous) return useAnonymousClient(req, next);
     return res.status(401).json({ message: 'A valid sign-in session is required.' });
   }
 
@@ -13,12 +14,14 @@ async function authenticateUser(req, res, next) {
 
     if (error) {
       if ([400, 401, 403].includes(error.status)) {
+        if (allowAnonymous) return useAnonymousClient(req, next);
         return res.status(401).json({ message: 'A valid sign-in session is required.' });
       }
       return next(error);
     }
 
     if (!data.user) {
+      if (allowAnonymous) return useAnonymousClient(req, next);
       return res.status(401).json({ message: 'A valid sign-in session is required.' });
     }
 
@@ -35,11 +38,7 @@ async function authenticateUser(req, res, next) {
   }
 }
 
-async function authenticateOptionalUser(req, res, next) {
-  if (req.get('authorization')) {
-    return authenticateUser(req, res, next);
-  }
-
+function useAnonymousClient(req, next) {
   try {
     req.authUser = null;
     req.supabase = getSupabaseClient();
@@ -47,6 +46,10 @@ async function authenticateOptionalUser(req, res, next) {
   } catch (error) {
     return next(error);
   }
+}
+
+async function authenticateOptionalUser(req, res, next) {
+  return authenticateUser(req, res, next, true);
 }
 
 function requireVerifiedEmail(req, res, next) {
