@@ -65,12 +65,17 @@ app.use((err, req, res, next) => {
   const status = Number.isInteger(err.status) && err.status >= 400 && err.status <= 599
     ? err.status
     : 500;
-  if (status >= 500) console.error(`Request failed with status ${status}`);
+  if (status >= 500) {
+    console.error(`Request failed with status ${status}:`, err);
+  }
   const message = err.safeMessage
     || (status === 503
       ? 'Store data is temporarily unavailable.'
       : status >= 500 ? 'Internal server error' : 'Request could not be completed.');
-  res.status(status).json({ message });
+  res.status(status).json({
+    message,
+    ...(status >= 500 ? { debugError: err?.message || String(err) } : {}),
+  });
 });
 
 if (require.main === module) {
